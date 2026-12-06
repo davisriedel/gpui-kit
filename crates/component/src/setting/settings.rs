@@ -685,6 +685,7 @@ impl RenderOnce for Settings {
                 resizable_panel()
                     .size(self.sidebar_width)
                     .size_range(sidebar_size_range)
+                    .fixed()
                     .child(sidebar),
             )
             .child(

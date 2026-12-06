@@ -665,6 +665,11 @@ fn an_application_resizable_state_reads_and_sets_the_sidebar_width(cx: &mut Test
     assert_eq!(sidebar_width(cx), px(300.));
     let after = cx.debug_bounds("setting-0-0-0").unwrap().left();
     assert_eq!(after - before, px(80.));
+
+    // Resizing the window leaves the sidebar's width alone.
+    cx.simulate_resize(size(px(1000.), px(700.)));
+    draw(cx);
+    assert_eq!(sidebar_width(cx), px(300.));
 }
 
 #[gpui::test]
