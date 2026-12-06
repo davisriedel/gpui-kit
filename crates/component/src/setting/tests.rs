@@ -616,6 +616,57 @@ fn an_application_state_selects_searches_and_reads_the_page(cx: &mut TestAppCont
     });
 }
 
+/// Settings whose sidebar split is driven by a state the host owns.
+struct ResizableHost {
+    pages: Vec<SettingPage>,
+    resizable: Entity<ResizableState>,
+}
+
+impl Render for ResizableHost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            Settings::new("resizable-test")
+                .resizable_state(&self.resizable)
+                .sidebar_width(px(220.))
+                .pages(self.pages.clone()),
+        )
+    }
+}
+
+#[gpui::test]
+fn an_application_resizable_state_reads_and_sets_the_sidebar_width(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        crate::init(cx);
+        crate::Theme::global_mut(cx).font_size = px(16.);
+    });
+    let pages = vec![SettingPage::new("General").group(SettingGroup::new().item(item("language")))];
+    let mut resizable = None;
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let state = cx.new(|_| ResizableState::default());
+        resizable = Some(state.clone());
+        let view = cx.new(|_| ResizableHost {
+            pages,
+            resizable: state,
+        });
+        Root::new(view, window, cx)
+    });
+    let resizable = resizable.unwrap();
+    draw(cx);
+    let sidebar_width =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| resizable.read(cx).sizes()[0]);
+    assert_eq!(sidebar_width(cx), px(220.));
+    let before = cx.debug_bounds("setting-0-0-0").unwrap().left();
+
+    // Resizing through the state moves the pages with the sidebar.
+    cx.update(|window, cx| {
+        resizable.update(cx, |state, cx| state.resize_panel(0, px(300.), window, cx))
+    });
+    draw(cx);
+    assert_eq!(sidebar_width(cx), px(300.));
+    let after = cx.debug_bounds("setting-0-0-0").unwrap().left();
+    assert_eq!(after - before, px(80.));
+}
+
 #[gpui::test]
 fn sections_head_the_pages_after_them_and_hide_without_results(cx: &mut TestAppContext) {
     cx.update(crate::init);

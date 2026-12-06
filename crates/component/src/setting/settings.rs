@@ -6,6 +6,7 @@ use crate::{
     group_box::GroupBoxVariant,
     h_resizable,
     input::{Escape, Input, InputState},
+    resizable::ResizableState,
     resizable_panel,
     setting::SettingPage,
     sidebar::{Sidebar, SidebarGroup, SidebarItem, SidebarMenu, SidebarMenuItem},
@@ -46,6 +47,7 @@ pub struct Settings {
     default_selected_index: SelectIndex,
     header_style: StyleRefinement,
     state: Option<Entity<SettingsState>>,
+    resizable_state: Option<Entity<ResizableState>>,
 }
 
 impl Settings {
@@ -63,6 +65,7 @@ impl Settings {
             default_selected_index: SelectIndex::default(),
             header_style: StyleRefinement::default(),
             state: None,
+            resizable_state: None,
         }
     }
 
@@ -136,6 +139,16 @@ impl Settings {
     /// Without it, the settings keep their own state.
     pub fn state(mut self, state: &Entity<SettingsState>) -> Self {
         self.state = Some(state.clone());
+        self
+    }
+
+    /// Use a [`ResizableState`] owned by the application for the split
+    /// between the sidebar and the pages, to read or set the sidebar's width.
+    ///
+    /// Its first size is the sidebar's. Without it, the settings keep their
+    /// own.
+    pub fn resizable_state(mut self, state: &Entity<ResizableState>) -> Self {
+        self.resizable_state = Some(state.clone());
         self
     }
 
@@ -665,6 +678,9 @@ impl RenderOnce for Settings {
             .into_any_element();
 
         h_resizable(self.id.clone())
+            .when_some(self.resizable_state.as_ref(), |group, state| {
+                group.with_state(state)
+            })
             .child(
                 resizable_panel()
                     .size(self.sidebar_width)
